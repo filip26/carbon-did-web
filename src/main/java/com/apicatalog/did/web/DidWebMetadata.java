@@ -16,7 +16,7 @@ public record DidWebMetadata(
         /// expires
         Instant refresh) implements DidDocument.Metadata {
 
-    public static DidWebMetadata of(DidWeb did, HttpResponse<InputStream> response) {
+    public static DidWebMetadata from(DidWeb did, HttpResponse<InputStream> response) {
 
         Instant updated = toInstant(response.headers(), "date");
         Instant refresh = toInstant(response.headers(), "expires");
@@ -25,13 +25,8 @@ public record DidWebMetadata(
     }
 
     private static Instant toInstant(HttpHeaders headers, String name) {
-        var value = headers.firstValue(name);
-        if (value.isPresent()) {
-            return OffsetDateTime
-                    .parse(value.get(), DateTimeFormatter.RFC_1123_DATE_TIME)
-                    .toInstant();
-        }
-        return null;
+        return headers.firstValue(name)
+                .map(value -> OffsetDateTime.parse(value, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant())
+                .orElse(null);
     }
-
 }

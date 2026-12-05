@@ -1,7 +1,6 @@
 package com.apicatalog.did.web;
 
 import java.util.Map;
-import java.util.Optional;
 
 import com.apicatalog.did.DidDocument;
 import com.apicatalog.did.DidDocument.Relationship;
@@ -12,9 +11,8 @@ import com.apicatalog.did.method.VerificationMethod;
  * A resolver implementation for the {@code did:web} method.
  *
  */
-public class DidWebResolver implements
+public final class DidWebResolver implements
         VerificationMethod.Resolver,
-        VerificationMethod.Dereferencer,
         DidDocument.Resolver {
 
     @FunctionalInterface
@@ -22,7 +20,7 @@ public class DidWebResolver implements
         DidDocument.WithMetadata loadDocument(DidWeb did);
     }
 
-    public static final String DEFAULT_CONTEXT = "https://www.w3.org/ns/did/v1.1";
+    public static final String DID_1_1_CONTEXT = "https://www.w3.org/ns/did/v1.1";
 
     private final Loader loader;
 
@@ -48,42 +46,20 @@ public class DidWebResolver implements
     }
 
     @Override
-    public Optional<VerificationMethod> resolveMethod(DidUrl url, Relationship rel, Map<String, Object> options) {
+    public VerificationMethod resolveMethod(DidUrl url, Relationship rel, Map<String, Object> options) {
 
         if (url.fragment() == null || url.fragment().isBlank()) {
             throw new IllegalArgumentException();
         }
 
-        var document = resolve(url, options);
+        var resolution = resolve(url, options);
 
-        if (document.metadata() != null) {
-            if (document.metadata().isDeactivated()) {
-                return Optional.empty();
+        if (resolution.metadata() != null) {
+            if (resolution.metadata().isDeactivated()) {
+                return null;
             }
         }
 
-        return findMethod(document.document(), url, rel);
-    }
-
-    @Override
-    public Optional<VerificationMethod> findMethod(DidDocument document, DidUrl url, Relationship rel) {
-
-        if (url.fragment() == null || url.fragment().isBlank()) {
-            throw new IllegalArgumentException();
-        }
-
-        var methods = document.methods(rel);
-
-        if (methods == null || methods.isEmpty()) {
-            return Optional.empty();
-        }
-
-        for (var method : methods) {
-            if (method.id().equals(url)) {
-                return Optional.of(method);
-            }
-        }
-
-        return Optional.empty();
+        return resolution.document().findMethod(url, rel).orElse(null);
     }
 }

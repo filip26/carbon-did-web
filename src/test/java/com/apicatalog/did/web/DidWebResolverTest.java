@@ -17,6 +17,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import com.apicatalog.did.DidDocument;
 import com.apicatalog.did.DidUrl;
 import com.apicatalog.did.adapter.DidDocumentAdapter;
 import com.apicatalog.did.adapter.JsonWebKeyAdapter;
@@ -25,7 +26,7 @@ import com.apicatalog.did.method.JsonWebKey;
 import com.apicatalog.did.method.MultiKey;
 import com.apicatalog.multibase.MultibaseDecoder;
 import com.apicatalog.tree.io.Tree;
-import com.apicatalog.tree.io.jakcson.Jackson2Parser;
+import com.apicatalog.tree.io.jackson.Jackson2Parser;
 import com.fasterxml.jackson.core.JsonFactory;
 
 class DidWebResolverTest {
@@ -45,21 +46,18 @@ class DidWebResolverTest {
 
         LOADER = new DidWebHttpLoader(
                 DidWebResolverTest::read,
-                DidDocumentAdapter.newBuilder()
-                        .context(ctx -> ctx.contains("https://www.w3.org/ns/did/v1")
-                                || ctx.contains("https://www.w3.org/ns/did/v1.1rc1"))
+                DidDocumentAdapter.builder()
+                        .context(DidDocument::isDefinedBy)
 
                         .method(MultiKey.TYPE_NAME,
-                                ctx -> ctx.contains("https://www.w3.org/ns/did/v1.1rc1")
-                                        || ctx.contains("https://w3id.org/security/multikey/v1"),
+                                MultiKey::isDefinedBy,
                                 new MultiKeyAdapter(MultibaseDecoder.getInstance()::decode))
 
                         .method(JsonWebKey.TYPE_NAME,
-                                ctx -> ctx.contains("https://www.w3.org/ns/did/v1.1rc1")
-                                        || ctx.contains("https://w3id.org/security/jwk/v1"),
+                                JsonWebKey::isDefinedBy,
                                 new JsonWebKeyAdapter())
 
-                        .build()::mapDocument,
+                        .build()::from,
                 CLIENT);
     }
 

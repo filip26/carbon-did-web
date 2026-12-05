@@ -15,26 +15,26 @@ import com.apicatalog.did.DidDocument.WithMetadata;
 public class DidWebHttpLoader implements DidWebResolver.Loader {
 
     @FunctionalInterface
-    public interface DocumentParser {
-        Map<String, Object> parseDocument(InputStream is) throws IOException;
+    public interface DocumentReader {
+        Map<String, ?> read(InputStream is) throws IOException;
     }
 
     @FunctionalInterface
     public interface DocumentAdapter {
-        DidDocument readDocument(Did did, Map<String, Object> document);
+        DidDocument from(Did did, Map<String, ?> document);
     }
 
-    private final DocumentParser parser;
+    private final DocumentReader reader;
     private final DocumentAdapter adapter;
     private final HttpClient httpClient;
 
     private Duration timeout;
 
     public DidWebHttpLoader(
-            DocumentParser parser,
+            DocumentReader reader,
             DocumentAdapter adapter,
             HttpClient httpClient) {
-        this.parser = parser;
+        this.reader = reader;
         this.adapter = adapter;
         this.httpClient = httpClient;
         this.timeout = Duration.ofSeconds(1);
@@ -54,12 +54,12 @@ public class DidWebHttpLoader implements DidWebResolver.Loader {
 
             try (var is = response.body()) {
 
-                var map = parser.parseDocument(is);
+                var map = reader.read(is);
 
-                var doc = adapter.readDocument(did.toDid(), map);
+                var doc = adapter.from(did.toDid(), map);
 
                 return new WithMetadata(
-                        DidWebMetadata.of(did, response),
+                        DidWebMetadata.from(did, response),
                         doc);
             }
 
